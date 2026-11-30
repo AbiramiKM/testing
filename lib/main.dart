@@ -451,7 +451,17 @@ class _ComicsHomePageState extends State<ComicsHomePage> {
     ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: _selectedTab,
-      onDestinationSelected: (index) => setState(() => _selectedTab = index),
+      onDestinationSelected: (index) {
+        if (index == 1) {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const ComicSearchPage(),
+            ),
+          );
+        } else {
+          setState(() => _selectedTab = index);
+        }
+      },
       destinations: const [
         NavigationDestination(
           icon: Icon(Icons.home_outlined),
@@ -538,6 +548,468 @@ class _ComicCard extends StatelessWidget {
           color: Colors.white,
           fontWeight: FontWeight.w800,
         ),
+      ),
+    ),
+  );
+}
+class Comic {
+  const Comic({
+    required this.title,
+    required this.author,
+    required this.category,
+    required this.rating,
+    required this.chapters,
+    required this.description,
+    required this.colors,
+    required this.art,
+  });
+
+  final String title;
+  final String author;
+  final String category;
+  final double rating;
+  final int chapters;
+  final String description;
+  final List<Color> colors;
+  final IconData art;
+}
+
+const _comicCategories = [
+  'All',
+  'Action',
+  'Fantasy',
+  'Romance',
+  'Mystery',
+  'Sci-fi',
+  'Comedy',
+];
+
+const _comics = [
+  Comic(
+    title: 'The Last Guardian', author: 'Mina K.', category: 'Action',
+    rating: 4.9, chapters: 42,
+    description: 'A lone guardian protects the last city from creatures beyond the mist.',
+    colors: [Color(0xFF182C57), Color(0xFF4C6DB2)], art: Icons.shield_moon,
+  ),
+  Comic(
+    title: 'Spellbound', author: 'J. Park', category: 'Fantasy',
+    rating: 4.8, chapters: 28,
+    description: 'An apprentice discovers that the stars have been hiding a secret.',
+    colors: [Color(0xFF4B236F), Color(0xFFC269B7)], art: Icons.auto_awesome,
+  ),
+  Comic(
+    title: 'Paper Hearts', author: 'Sora Lee', category: 'Romance',
+    rating: 4.7, chapters: 36,
+    description: 'Two artists keep leaving notes for each other in a tiny bookshop.',
+    colors: [Color(0xFF9C345A), Color(0xFFF29A8D)], art: Icons.favorite,
+  ),
+  Comic(
+    title: 'Neon District', author: 'Kai Watanabe', category: 'Sci-fi',
+    rating: 4.8, chapters: 19,
+    description: 'A courier races through a neon city with a message that could change everything.',
+    colors: [Color(0xFF104E65), Color(0xFF36C4C0)], art: Icons.bolt,
+  ),
+  Comic(
+    title: 'The Clockwork Case', author: 'A. Rivera', category: 'Mystery',
+    rating: 4.6, chapters: 31,
+    description: 'A young detective follows a trail of clues hidden inside an antique clock.',
+    colors: [Color(0xFF614128), Color(0xFFD19C58)], art: Icons.watch,
+  ),
+  Comic(
+    title: 'Tiny Titan', author: 'Bo Kim', category: 'Comedy',
+    rating: 4.5, chapters: 54,
+    description: 'The world’s smallest hero takes on very large, very silly problems.',
+    colors: [Color(0xFF27714F), Color(0xFF91C86D)], art: Icons.pets,
+  ),
+  Comic(
+    title: 'Moonlit Oath', author: 'Yuna Cho', category: 'Fantasy',
+    rating: 4.9, chapters: 23,
+    description: 'A knight and a moon spirit forge an unlikely pact to save their kingdom.',
+    colors: [Color(0xFF323368), Color(0xFF8D8BD5)], art: Icons.nights_stay,
+  ),
+  Comic(
+    title: 'Velocity Zero', author: 'D. Brooks', category: 'Action',
+    rating: 4.6, chapters: 16,
+    description: 'A rookie racer gets one chance to outrun a city-sized machine.',
+    colors: [Color(0xFF773B23), Color(0xFFF28A49)], art: Icons.speed,
+  ),
+];
+
+class ComicSearchPage extends StatefulWidget {
+  const ComicSearchPage({super.key});
+
+  @override
+  State<ComicSearchPage> createState() => _ComicSearchPageState();
+}
+
+class _ComicSearchPageState extends State<ComicSearchPage> {
+  final _searchController = TextEditingController();
+  String _selectedCategory = 'All';
+  bool _showFavoritesOnly = false;
+  final Set<String> _favorites = {};
+
+  List<Comic> get _filteredComics {
+    final query = _searchController.text.trim().toLowerCase();
+    return _comics.where((comic) {
+      final matchesCategory = _selectedCategory == 'All' ||
+          comic.category == _selectedCategory;
+      final matchesQuery = query.isEmpty ||
+          '${comic.title} ${comic.author} ${comic.category}'
+              .toLowerCase()
+              .contains(query);
+      final matchesFavorites = !_showFavoritesOnly ||
+          _favorites.contains(comic.title);
+      return matchesCategory && matchesQuery && matchesFavorites;
+    }).toList();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _showComicDetails(Comic comic) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(comic.title,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.bold)),
+                ),
+                const Icon(Icons.star_rounded, color: Color(0xFFF1A629)),
+                Text(' ${comic.rating}'),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text('${comic.category}  •  ${comic.chapters} chapters  •  ${comic.author}'),
+            const SizedBox(height: 16),
+            Text(comic.description),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.menu_book_rounded),
+                label: const Text('Start reading'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final comics = _filteredComics;
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7F8FC),
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+              sliver: SliverToBoxAdapter(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF202747),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(Icons.menu_book_rounded,
+                              color: Colors.white),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text('PANEL PICKS',
+                              style: TextStyle(fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.5, fontSize: 15)),
+                        ),
+                        IconButton(
+                          tooltip: _showFavoritesOnly
+                              ? 'Show all comics'
+                              : 'Show favorites',
+                          onPressed: () => setState(
+                              () => _showFavoritesOnly = !_showFavoritesOnly),
+                          icon: Icon(_showFavoritesOnly
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 26),
+                    Text('Find your next',
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(fontWeight: FontWeight.w800)),
+                    Text('favorite story',
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(color: const Color(0xFF6755D8),
+                                fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    const Text('Explore fresh worlds, one page at a time.',
+                        style: TextStyle(color: Color(0xFF6F7482))),
+                    const SizedBox(height: 22),
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (_) => setState(() {}),
+                      decoration: InputDecoration(
+                        hintText: 'Search comics, authors...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: _searchController.text.isEmpty
+                            ? null
+                            : IconButton(
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() {});
+                                },
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: Color(0xFFE5E7EF)),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: const BorderSide(color: Color(0xFFE5E7EF)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      height: 42,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _comicCategories.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, index) {
+                          final category = _comicCategories[index];
+                          final selected = _selectedCategory == category;
+                          return ChoiceChip(
+                            label: Text(category),
+                            selected: selected,
+                            onSelected: (_) => setState(
+                                () => _selectedCategory = category),
+                            selectedColor: const Color(0xFF292D50),
+                            labelStyle: TextStyle(
+                              color: selected ? Colors.white : const Color(0xFF555B6B),
+                              fontWeight: FontWeight.w600,
+                            ),
+                            backgroundColor: Colors.white,
+                            side: BorderSide(
+                              color: selected ? const Color(0xFF292D50) : const Color(0xFFE5E7EF),
+                            ),
+                            showCheckmark: false,
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 26),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                              _showFavoritesOnly ? 'Your favorites' : 'Popular this week',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w800)),
+                        ),
+                        Text('${comics.length} titles',
+                            style: const TextStyle(color: Color(0xFF777D8B))),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                ),
+              ),
+            ),
+            if (comics.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Text(_showFavoritesOnly && _favorites.isEmpty
+                      ? 'Save a comic with the heart button to see it here.'
+                      : 'No comics found. Try another search.'),
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                sliver: SliverGrid.builder(
+                  itemCount: comics.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 14,
+                    mainAxisSpacing: 20,
+                    childAspectRatio: 0.62,
+                  ),
+                  itemBuilder: (context, index) {
+                    final comic = comics[index];
+                    final isFavorite = _favorites.contains(comic.title);
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => _showComicDetails(comic),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: _ComicCover(comic: comic),
+                                ),
+                                Positioned(
+                                  top: 8,
+                                  right: 8,
+                                  child: Material(
+                                    color: Colors.white.withValues(alpha: 0.92),
+                                    shape: const CircleBorder(),
+                                    child: IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      iconSize: 20,
+                                      onPressed: () => setState(() {
+                                        if (isFavorite) {
+                                          _favorites.remove(comic.title);
+                                        } else {
+                                          _favorites.add(comic.title);
+                                        }
+                                      }),
+                                      icon: Icon(
+                                        isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                        color: isFavorite ? const Color(0xFFE75368) : const Color(0xFF444A5B),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: 9,
+                                  bottom: 9,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.32),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.star_rounded, color: Color(0xFFFFD166), size: 15),
+                                        const SizedBox(width: 3),
+                                        Text(comic.rating.toString(),
+                                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 9),
+                          Text(comic.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                          const SizedBox(height: 3),
+                          Text('${comic.category}  •  ${comic.chapters} chapters',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Color(0xFF777D8B), fontSize: 12)),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ComicCover extends StatelessWidget {
+  const _ComicCover({required this.comic});
+
+  final Comic comic;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(18),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: comic.colors,
+        ),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Positioned(
+            top: -28,
+            right: -20,
+            child: Container(
+              width: 130,
+              height: 130,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.10),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -20,
+            bottom: 48,
+            child: Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.black.withValues(alpha: 0.08),
+              ),
+            ),
+          ),
+          Align(
+            alignment: const Alignment(0, -0.12),
+            child: Icon(comic.art, size: 82,
+                color: Colors.white.withValues(alpha: 0.92)),
+          ),
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 20,
+            child: Text(
+              comic.title.toUpperCase(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+                fontSize: 17,
+                height: 1.05,
+                letterSpacing: 0.5,
+                shadows: [Shadow(color: Colors.black38, blurRadius: 8)],
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );
